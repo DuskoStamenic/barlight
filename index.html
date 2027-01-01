@@ -1,5 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Barlight</title>
+<meta name="description" content="A simple background generator that runs in your browser. Draws glowing gradient bars with soft shadows and film grain, and exports them as PNG images.">
+<meta name="theme-color" content="#eef0f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
@@ -54,14 +58,18 @@ button, input, select { font: inherit; color: inherit; }
 
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; background: var(--surface); gap: 2px; }
 .seg button { border: 0; background: transparent; padding: 7px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; color: var(--muted); }
+.seg button:hover { color: var(--fg); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.actions, .keeps, .cmds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lock { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; user-select: none; }
 .lock input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
 .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 500; min-height: 36px; }
 .btn:hover:not(:disabled) { border-color: var(--muted); }
 .btn:disabled { opacity: .5; cursor: default; }
+.btn[aria-busy="true"] { cursor: progress; }
+#exportBtn { min-width: 110px; }
 .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
 .btn.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: transparent; }
 
@@ -75,6 +83,8 @@ button, input, select { font: inherit; color: inherit; }
 .grp { border-top: 1px solid var(--line); }
 .grp:first-child { border-top: 0; }
 .grp > summary { list-style: none; cursor: pointer; padding: 14px 16px; font: 600 12px/1 var(--font-display); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.grp > summary:hover { color: var(--fg); }
+.grp > summary:focus-visible { outline-offset: -3px; border-radius: 9px; }
 .grp > summary::-webkit-details-marker { display: none; }
 .grp > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin-top: -3px; }
 .grp[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
@@ -84,11 +94,10 @@ button, input, select { font: inherit; color: inherit; }
 .ctl output { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ctl input[type=range], .ctl select, .ctl input[type=number] { grid-column: 1 / -1; }
 
-input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; margin: 0; cursor: pointer; --p: 50%; }
-input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p), var(--track) var(--p)); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; margin: 0; cursor: pointer; --a: 0%; --b: 50%; --fill: linear-gradient(90deg, var(--track) var(--a), var(--accent) var(--a) var(--b), var(--track) var(--b)); }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--fill); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); margin-top: -5px; }
-input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
-input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--fill); }
 input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
 
 select, input[type=number] { background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; width: 100%; min-height: 34px; }
@@ -96,17 +105,45 @@ select, input[type=number] { background: var(--surface-2); border: 1px solid var
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .chip { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 6px; cursor: pointer; display: grid; gap: 5px; text-align: left; font-size: 12px; }
 .chip i { display: block; height: 18px; border-radius: 4px; }
+.chip:hover { border-color: var(--muted); }
 .chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .stops { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .stops input[type=color] { width: 38px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
 .stops .btn { min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
 .hint { font-size: 12px; color: var(--muted); }
 
+/* Desktop: the workspace fills the window, so only the control rail scrolls. */
+@media (min-width: 881px) and (min-height: 520px) {
+  body { padding-bottom: 14px; }
+  .app { height: calc(100dvh - 28px); grid-template-rows: auto minmax(0, 1fr); }
+  .main { align-items: stretch; min-height: 0; }
+  .stage { position: static; container-type: size; align-content: center; --maxh: calc(100cqh - 28px); }
+  .panel { align-self: start; max-height: 100%; }
+}
+
 @media (max-width: 880px) {
   .main { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .stage { top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding: 6px 0 4px; --maxh: 30vh; }
   .panel { max-height: none; overflow: visible; }
   .top { gap: 10px; }
+  /* The main actions stay in reach while the controls scroll. */
+  .cmds { position: fixed; inset: auto 0 0; z-index: 6; display: grid; grid-template-columns: auto 1fr auto; padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+  .cmds .btn { min-height: 44px; }
+  body { padding-bottom: 76px; }
+  html { scroll-padding: calc(30vh + 48px) 0 76px; }
+}
+@media (pointer: coarse) {
+  .seg button, .lock { min-height: 40px; }
+  .lock input { width: 20px; height: 20px; }
+  .keeps { gap: 0 18px; }
+  .body { gap: 8px; }
+  input[type=range] { height: 32px; }
+  input[type=range]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8px; }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; }
+  /* 16px stops iOS zooming the page when a field takes focus */
+  select, input[type=number] { min-height: 44px; font-size: 16px; }
+  .stops input[type=color] { width: 40px; height: 40px; }
+  .stops .btn { min-height: 40px; }
 }
 </style>
 
@@ -119,17 +156,22 @@ select, input[type=number] { background: var(--surface-2); border: 1px solid var
       <button type="button" data-layout="orbit" aria-pressed="false">Orbit</button>
     </div>
     <div class="actions">
-      <label class="lock"><input type="checkbox" id="lockLayout"> Keep layout</label>
-      <label class="lock"><input type="checkbox" id="lockPalette"> Keep palette</label>
-      <button type="button" class="btn" id="backBtn" disabled>Back</button>
-      <button type="button" class="btn primary" id="randBtn" title="Shortcut: Space">Randomise</button>
-      <button type="button" class="btn" id="exportBtn">Export PNG</button>
+      <div class="keeps">
+        <label class="lock"><input type="checkbox" id="lockLayout"> Keep layout</label>
+        <label class="lock"><input type="checkbox" id="lockPalette"> Keep palette</label>
+      </div>
+      <div class="cmds">
+        <button type="button" class="btn" id="backBtn" disabled>Back</button>
+        <button type="button" class="btn primary" id="randBtn" title="Shortcut: Space">Randomise</button>
+        <button type="button" class="btn" id="exportBtn">Export PNG</button>
+      </div>
     </div>
   </header>
   <main class="main">
     <section class="stage">
-      <div class="frame" id="frame"><canvas id="cv" aria-label="Generated gradient artwork"></canvas></div>
-      <div class="status" id="status" role="status"></div>
+      <div class="frame" id="frame"><canvas id="cv" role="img" aria-label="Generated gradient artwork"></canvas></div>
+      <div class="status" id="status"></div>
+      <div class="sr" id="live" role="status"></div>
     </section>
     <aside class="panel" id="panel" aria-label="Controls"></aside>
   </main>
@@ -393,7 +435,7 @@ const SCHEMA = [
 
 /* ---------- ui ---------- */
 const $ = id => document.getElementById(id);
-const cv = $('cv'), frame = $('frame'), statusEl = $('status'), panel = $('panel');
+const cv = $('cv'), frame = $('frame'), statusEl = $('status'), liveEl = $('live'), panel = $('panel');
 const lockLayout = $('lockLayout'), lockPalette = $('lockPalette');
 const ctls = {}, groups = [];
 const dec = s => s >= 1 ? 0 : (String(s).split('.')[1] || '').length;
@@ -403,7 +445,7 @@ function mk(tag, attrs, html) { const e = document.createElement(tag); if (attrs
 
 function buildPanel() {
   for (const grp of SCHEMA) {
-    const det = mk('details', { class: 'grp' }); det.open = true;
+    const det = mk('details', { class: 'grp' }); det.open = grp.g === 'Bars';
     det.appendChild(mk('summary', null, grp.g));
     const body = mk('div', { class: 'body' }); det.appendChild(body);
     if (grp.palette) buildPalette(body);
@@ -411,11 +453,11 @@ function buildPanel() {
       const wrap = mk('div', { class: 'ctl' });
       const id = 'c_' + it.k;
       wrap.appendChild(mk('label', { for: id }, it.l));
-      const out = mk('output', { for: id }); wrap.appendChild(out);
+      const out = mk('output', { for: id, 'aria-hidden': 'true' }); wrap.appendChild(out);
       const inp = mk('input', { type: 'range', id, min: it.min, max: it.max, step: it.step, title: 'Double-click to reset' });
       wrap.appendChild(inp); body.appendChild(wrap);
-      inp.addEventListener('input', () => { P[it.k] = +inp.value; paint(it); schedule(true); });
-      inp.addEventListener('dblclick', () => { P[it.k] = defaultFor(it.k); syncUI(); schedule(true); });
+      inp.addEventListener('input', () => { beginEdit(it.k); P[it.k] = +inp.value; paint(it); schedule(true); });
+      inp.addEventListener('dblclick', () => { beginEdit(it.k); P[it.k] = defaultFor(it.k); syncUI(); schedule(true); });
       ctls[it.k] = { it, wrap, inp, out };
     }
     if (grp.canvasGroup) buildCanvasGroup(body);
@@ -427,7 +469,11 @@ function paint(it) {
   const c = ctls[it.k], v = P[it.k];
   c.inp.value = v;
   c.out.textContent = (+v).toFixed(dec(it.step)) + (it.u || '');
-  c.inp.style.setProperty('--p', ((v - it.min) / (it.max - it.min) * 100) + '%');
+  c.inp.setAttribute('aria-valuetext', c.out.textContent);
+  // sliders that run through zero fill from zero, the rest from the left
+  const pos = x => (x - it.min) / (it.max - it.min) * 100, from = pos(Math.max(0, it.min)), to = pos(v);
+  c.inp.style.setProperty('--a', Math.min(from, to) + '%');
+  c.inp.style.setProperty('--b', Math.max(from, to) + '%');
 }
 function buildPalette(body) {
   const chips = mk('div', { class: 'chips', id: 'chips' });
@@ -441,7 +487,7 @@ function buildPalette(body) {
   const stops = mk('div', { class: 'stops', id: 'stops' });
   for (let i = 0; i < 5; i++) {
     const c = mk('input', { type: 'color', id: 'stop' + i, 'aria-label': 'Palette stop ' + (i + 1) + ' of 5' });
-    c.addEventListener('input', () => { P.palette[i] = c.value; P.paletteName = null; markChips(); schedule(true); });
+    c.addEventListener('input', () => { beginEdit('stop' + i); P.palette[i] = c.value; P.paletteName = null; markChips(); schedule(true); });
     stops.appendChild(c);
   }
   const rev = mk('button', { type: 'button', class: 'btn' }, 'Reverse');
@@ -462,12 +508,12 @@ function buildCanvasGroup(body) {
     s.addEventListener('change', () => onchange(s.value));
     w.appendChild(s); body.appendChild(w); return s;
   };
-  mkSel('aspectSel', 'Aspect ratio', Object.keys(ASPECTS).map(k => [k, k]), v => { P.aspect = v; schedule(false); });
+  mkSel('aspectSel', 'Aspect ratio', Object.keys(ASPECTS).map(k => [k, k]), v => { pushHist(); P.aspect = v; syncUI(); schedule(false); });
   mkSel('exportSel', 'Export size (long edge)', [[1600, '1600 px'], [2400, '2400 px'], [3200, '3200 px']], v => { P.exportW = +v; updateStatus(); });
   const w = mk('div', { class: 'ctl' });
   w.appendChild(mk('label', { for: 'seedIn' }, 'Seed'));
   const inp = mk('input', { type: 'number', id: 'seedIn', min: 0, max: 99999999, step: 1 });
-  inp.addEventListener('change', () => { const v = clamp(Math.floor(+inp.value) || 0, 0, 99999999); applyRandom(v); });
+  inp.addEventListener('change', () => { if (inp.value === '') { inp.value = P.seed; return; } const v = clamp(Math.floor(+inp.value) || 0, 0, 99999999); applyRandom(v); });
   w.appendChild(inp); body.appendChild(w);
   body.appendChild(mk('div', { class: 'hint' }, 'Entering a seed rebuilds a random result. It respects the Keep toggles.'));
 }
@@ -489,10 +535,21 @@ function syncUI() {
 
 /* ---------- history ---------- */
 const hist = [];
-function pushHist() { hist.push(JSON.stringify(P)); if (hist.length > 40) hist.shift(); $('backBtn').disabled = false; }
+let editKey = null, editTime = 0;
+function pushHist() { editKey = null; hist.push(JSON.stringify(P)); if (hist.length > 40) hist.shift(); $('backBtn').disabled = false; }
+// A drag fires many input events. Edits to one control within a second count as one step back.
+function beginEdit(key) {
+  const now = performance.now();
+  if (editKey !== key || now - editTime > 1000) pushHist();
+  editKey = key; editTime = now;
+}
 $('backBtn').addEventListener('click', () => {
   if (!hist.length) return;
-  Object.assign(P, JSON.parse(hist.pop()));
+  const now = JSON.stringify(P), exportW = P.exportW;
+  let prev = hist.pop();
+  while (prev === now && hist.length) prev = hist.pop();
+  Object.assign(P, JSON.parse(prev), { exportW }); // export size is a setting, not part of the image
+  editKey = null;
   $('backBtn').disabled = !hist.length;
   syncUI(); schedule(false);
 });
@@ -533,6 +590,7 @@ function makeRandom(seed) {
   o.shadow = rg(.2, .85); o.shadowSize = rg(.25, .75); o.lightDir = rg(-1, 1); o.hl = rg(.15, 1); o.hlW = rg(.04, .18);
   o.grain = rg(.18, .65); o.grainSize = rg(1, 2.4); o.grainColour = rg(0, .4); o.vig = rg(0, .5);
   if (!lockPalette.checked) {
+    o.sat = 1; // otherwise an old saturation setting leaks in and the seed gives a different image
     if (r() < .55) {
       const names = Object.keys(PALETTES), nm = names[Math.floor(r() * names.length)];
       o.palette = PALETTES[nm].slice(); o.paletteName = nm; o.hue = r() < .4 ? Math.round(rg(-40, 40)) : 0;
@@ -541,14 +599,23 @@ function makeRandom(seed) {
   o.seed = seed;
   return o;
 }
-function applyRandom(seed) { pushHist(); Object.assign(P, makeRandom(seed)); syncUI(); schedule(false); }
+function applyRandom(seed) { pushHist(); Object.assign(P, makeRandom(seed)); syncUI(); schedule(false); liveEl.textContent = statusEl.textContent; }
 $('randBtn').addEventListener('click', () => applyRandom(Math.floor(Math.random() * 99999999)));
+// Space randomises from anywhere, except where the focused control needs the key itself:
+// fields and selects always, buttons, checkboxes and group headings only when reached by keyboard.
+let byPointer = false, swallowKeyup = false;
+document.addEventListener('pointerdown', () => { byPointer = true; }, true);
 document.addEventListener('keydown', e => {
-  if (e.code !== 'Space' || e.repeat) return;
-  const t = e.target && e.target.tagName;
-  if (t === 'INPUT' || t === 'SELECT' || t === 'BUTTON' || t === 'TEXTAREA') return;
-  e.preventDefault(); applyRandom(Math.floor(Math.random() * 99999999));
+  if (e.key === 'Tab') byPointer = false;
+  if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t.matches('select, textarea, input:not([type=range]):not([type=checkbox])')) return;
+  if (!byPointer && t.matches('button, summary, input[type=checkbox]')) return;
+  e.preventDefault(); swallowKeyup = true;
+  if (!e.repeat) applyRandom(Math.floor(Math.random() * 99999999));
 });
+// Firefox presses a focused button on keyup, so cancel that too
+document.addEventListener('keyup', e => { if (e.code === 'Space' && swallowKeyup) { e.preventDefault(); swallowKeyup = false; } });
 
 /* ---------- drawing ---------- */
 let raf = 0, timer = 0, flashTimer = 0;
@@ -569,12 +636,13 @@ function exportDims() {
   return ar >= 1 ? { W: L, H: Math.round(L / ar) } : { W: Math.round(L * ar), H: L };
 }
 function updateStatus() {
+  cv.setAttribute('aria-label', 'Generated gradient artwork, ' + P.layout + ' layout, ' + Math.round(P.count) + ' bars');
   if (flashTimer) return;
   const d = exportDims();
   statusEl.textContent = P.layout[0].toUpperCase() + P.layout.slice(1) + ' · ' + Math.round(P.count) + ' bars · seed ' + P.seed + ' · exports at ' + d.W + '×' + d.H;
 }
 function flash(msg) {
-  statusEl.textContent = msg; clearTimeout(flashTimer);
+  statusEl.textContent = liveEl.textContent = msg; clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { flashTimer = 0; updateStatus(); }, 3500);
 }
 
@@ -583,7 +651,8 @@ let dl = null;
 try { if (window.claude && window.claude.use) window.claude.use('downloads').then(m => { dl = m; }).catch(() => {}); } catch (e) {}
 $('exportBtn').addEventListener('click', async () => {
   const btn = $('exportBtn'), label = btn.textContent;
-  btn.disabled = true; btn.textContent = 'Rendering…';
+  if (btn.getAttribute('aria-busy') === 'true') return;
+  btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Rendering…';
   await new Promise(r => setTimeout(r, 40));
   try {
     const d = exportDims(), c = document.createElement('canvas');
@@ -598,8 +667,8 @@ $('exportBtn').addEventListener('click', async () => {
       flash('Exported ' + name);
     }
   } catch (err) {
-    flash(err && err.code === 'declined' ? 'Export cancelled' : 'Export failed' + (err && err.code ? ' (' + err.code + ')' : ''));
-  } finally { btn.disabled = false; btn.textContent = label; }
+    flash(err && err.code === 'declined' ? 'Export cancelled' : 'Export failed' + (err && err.code ? ' (' + err.code + ')' : '') + '. Try a smaller export size.');
+  } finally { btn.removeAttribute('aria-busy'); btn.textContent = label; }
 });
 
 /* ---------- boot ---------- */
